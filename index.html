@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PromptForge 404 — AI Workflow Architect</title>
+<meta name="description" content="Consola profesional para construir workflows, prompts avanzados y loops de auditoría para Claude, ChatGPT, Gemini, Cursor y GitHub Copilot.">
+<meta name="theme-color" content="#0B0E13">
+<meta name="application-name" content="PromptForge 404">
+<meta name="version" content="4.3.0">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ SKIP LINK (a11y) ============ -->
+<a class="skip-link" href="#main">Ir al contenido</a>
+
+<!-- ============ HEADER / RACK ============ -->
+<header class="rack" role="banner">
+  <div class="rack__brand">
+    <svg class="rack__mark" viewBox="0 0 48 48" aria-hidden="true">
+      <polygon points="24,4 42,15 42,33 24,44 6,33 6,15" fill="none" stroke="currentColor" stroke-width="2"></polygon>
+      <path d="M16 24h16M24 16v16M18 18l12 12M30 18l-12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+      <circle cx="24" cy="24" r="3.4" class="rack__mark-core"></circle>
+    </svg>
+    <div class="rack__title">
+      <span class="rack__name">PromptForge<em>404</em></span>
+      <span class="rack__tag">AI Workflow Architect</span>
+    </div>
+  </div>
+
+  <!-- Status LEDs: light up as the operator configures the forge -->
+  <ul class="rack__leds" id="statusLeds" aria-label="Estado de configuración">
+    <li class="led" data-led="case"><span class="led__dot"></span><span class="led__label">CASO</span></li>
+    <li class="led" data-led="model"><span class="led__dot"></span><span class="led__label">MODELO</span></li>
+    <li class="led" data-led="role"><span class="led__dot"></span><span class="led__label">ROL</span></li>
+    <li class="led" data-led="loop"><span class="led__dot"></span><span class="led__label">LOOP</span></li>
+    <li class="led" data-led="skill"><span class="led__dot"></span><span class="led__label">SKILLS</span></li>
+  </ul>
+
+  <div class="rack__tools">
+    <div class="theme-switcher" id="themeSwitcher" role="group" aria-label="Tema de color"></div>
+
+    <button class="btn btn--ghost" id="openOnboardingBtn" type="button">
+      <svg viewBox="0 0 24 24" class="icon"><path d="M12 2 4 6v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6l-8-4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      Inicio rápido
+    </button>
+
+    <button class="btn btn--ghost" id="openHelpBtn" type="button" aria-haspopup="dialog" aria-controls="helpModal">
+      <svg viewBox="0 0 24 24" class="icon"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.8 9a2.3 2.3 0 0 1 4.4.8c0 1.8-2.2 2-2.2 3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17h.01" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+      Ayuda
+    </button>
+
+    <button class="btn btn--ghost btn--reset-top" id="btnResetTop" type="button">
+      <svg viewBox="0 0 24 24" class="icon"><path d="M4 4v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 12a8 8 0 0 0-14.6-4.5L4 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 20v-6h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12a8 8 0 0 0 14.6 4.5L20 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Reset
+    </button>
+
+    <button class="btn btn--ghost rack__history-btn" id="openHistoryBtn" type="button" aria-haspopup="dialog" aria-controls="historyDrawer">
+      <svg viewBox="0 0 24 24" class="icon"><path d="M3 12a9 9 0 1 0 9-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 5v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Historial
+    </button>
+  </div>
+</header>
+
+<!-- ============ STATS STRIP (control-center readout) ============ -->
+<div class="statsbar" id="statsStrip" aria-hidden="true"></div>
+
+<!-- ============ ONBOARDING OVERLAY ============ -->
+<div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" hidden>
+  <div class="onboarding__card">
+    <button class="btn btn--icon onboarding__close" id="onboardingClose" type="button" aria-label="Cerrar guía rápida">✕</button>
+    <p class="onboarding__eyebrow">PromptForge 404</p>
+    <h2 id="onboardingTitle">¿Qué quieres construir hoy?</h2>
+    <p class="onboarding__hint">Elige un punto de partida. Precarga caso de uso, modelo, roles y loop — lo ajustas todo después.</p>
+    <div class="onboarding__grid" id="onboardingGrid"><!-- rendered by JS --></div>
+    <button class="btn btn--ghost onboarding__skip" id="onboardingSkip" type="button">Prefiero configurarlo yo mismo</button>
+  </div>
+</div>
+
+<!-- ============ HELP / USO RÁPIDO ============ -->
+<div class="help-modal" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="help-modal__card">
+    <button class="btn btn--icon help-modal__close" id="helpClose" type="button" aria-label="Cerrar ayuda rápida">✕</button>
+    <p class="help-modal__eyebrow">Uso rápido</p>
+    <h2 id="helpTitle">Cómo sacar un prompt bueno en menos de un minuto</h2>
+    <p class="help-modal__lead">PromptForge trabaja mejor si partes de una plantilla y luego ajustas tres cosas: objetivo, restricciones y formato de salida.</p>
+
+    <div class="help-grid">
+      <article class="help-step"><span>01</span><h3>Elige plantilla</h3><p>Usa Inicio rápido o las plantillas superiores. No empiezas de cero: cargas un flujo completo.</p></article>
+      <article class="help-step"><span>02</span><h3>Ajusta variables</h3><p>Rellena proyecto, tipo, objetivo, público y restricciones. Es lo que más sube la calidad.</p></article>
+      <article class="help-step"><span>03</span><h3>Activa skills</h3><p>Añade módulos como GitHub Pages, QA, seguridad, KDP, anti-muletillas, UX o documentación.</p></article>
+      <article class="help-step"><span>04</span><h3>Verifica la nota</h3><p>El marcador te avisa si falta contexto. Busca 8,5+ para prompts útiles y 9,5+ para trabajos críticos.</p></article>
+      <article class="help-step"><span>05</span><h3>Copia o exporta</h3><p>Copia el prompt, descárgalo en TXT/MD/JSON o guárdalo en historial para reutilizarlo.</p></article>
+      <article class="help-step"><span>06</span><h3>Reinicia sin miedo</h3><p>Reset limpia la configuración actual, pero no borra el historial guardado ni tus loops personalizados.</p></article>
+    </div>
+
+    <div class="help-note">
+      <strong>Consejo pro:</strong> para Claude, activa “Modo Claude sin Markdown” si quieres texto plano. Para Cursor o Copilot, usa plantillas de código y limita los cambios por archivo.
+    </div>
+  </div>
+</div>
+
+<!-- ============ TEMPLATE CHIPS ============ -->
+<nav class="templates" aria-label="Plantillas rápidas">
+  <div class="template-toolbar" aria-label="Filtros de plantillas">
+    <label class="template-search">
+      <span>Buscar plantilla</span>
+      <input type="search" id="templateSearch" placeholder="p. ej. KDP, GitHub, PowerShell, UX..." autocomplete="off">
+    </label>
+    <label class="template-filter">
+      <span>Categoría</span>
+      <select id="templateCategory"></select>
+    </label>
+    <span class="template-count" id="templateCount" aria-live="polite"></span>
+  </div>
+  <div class="templates__scroll" id="templateChips">
+    <!-- rendered by JS -->
+  </div>
+</nav>
+
+<!-- ============ MOBILE TABS ============ -->
+<div class="tabs" role="tablist" aria-label="Vista">
+  <button class="tabs__btn is-active" id="tabConfig" role="tab" aria-selected="true" aria-controls="panelConfig">Configurar</button>
+  <button class="tabs__btn" id="tabOutput" role="tab" aria-selected="false" aria-controls="panelOutput">
+    Prompt generado
+    <span class="tabs__dot" id="outputDot" hidden></span>
+  </button>
+</div>
+
+<!-- ============ MAIN LAYOUT ============ -->
+<main id="main" class="layout">
+
+  <!-- ======= LEFT: CONFIG PANEL ======= -->
+  <section class="panel panel--config" id="panelConfig" role="tabpanel" aria-labelledby="tabConfig">
+
+    <!-- FASE 1 — Caso de uso -->
+    <details class="stage" open>
+      <summary class="stage__head"><span class="stage__num">01</span> Caso de uso <span class="stage__hint" id="hintCase">obligatorio</span></summary>
+      <div class="stage__body">
+        <div class="grid-select" id="caseGrid" data-field="useCase"></div>
+      </div>
+    </details>
+
+    <!-- FASE 2 — Modelo destino -->
+    <details class="stage" open>
+      <summary class="stage__head"><span class="stage__num">02</span> Modelo destino <span class="stage__hint" id="hintModel">obligatorio</span></summary>
+      <div class="stage__body">
+        <div class="grid-select grid-select--models" id="modelGrid" data-field="model"></div>
+      </div>
+    </details>
+
+    <!-- FASE 3 — Roles expertos -->
+    <details class="stage">
+      <summary class="stage__head"><span class="stage__num">03</span> Roles expertos <span class="stage__hint" id="hintRole">elige 1 o más</span></summary>
+      <div class="stage__body">
+        <div class="grid-select grid-select--roles" id="roleGrid" data-field="roles"></div>
+      </div>
+    </details>
+
+    <!-- FASE 4 — Constructor de loop -->
+    <details class="stage">
+      <summary class="stage__head"><span class="stage__num">04</span> Constructor de loop <span class="stage__hint" id="hintLoop">opcional</span></summary>
+      <div class="stage__body">
+        <p class="stage__desc">Activa, arrastra o usa las flechas para ordenar las fases del ciclo. El orden de la lista es el orden de ejecución.</p>
+        <ul class="loop-list" id="loopList"></ul>
+        <label class="field field--inline">
+          <span>Repeticiones del ciclo</span>
+          <input type="number" id="loopRepeat" min="1" max="9" value="1">
+        </label>
+
+        <div class="subsection">
+          <p class="subsection__title">Añadir paso personalizado</p>
+          <div class="add-step-form">
+            <input type="text" id="newLoopStepLabel" placeholder="Nombre del paso, p. ej. Compara con la versión anterior">
+            <input type="text" id="newLoopStepDesc" placeholder="Descripción breve (opcional)">
+            <button type="button" class="btn" id="addLoopStepBtn">+ Añadir paso</button>
+          </div>
+        </div>
+
+        <div class="subsection">
+          <p class="subsection__title">Loops personalizados</p>
+          <div class="add-step-form">
+            <input type="text" id="newLoopName" placeholder="Nombre para este loop, p. ej. Auditoría exprés">
+            <button type="button" class="btn" id="saveLoopBtn">Guardar loop actual</button>
+          </div>
+          <ul class="saved-loop-list" id="customLoopsList"></ul>
+        </div>
+      </div>
+    </details>
+
+    <!-- FASE 5 — Anti-muletillas IA -->
+    <details class="stage">
+      <summary class="stage__head"><span class="stage__num">05</span> Revisión anti-muletillas IA <span class="stage__hint" id="hintMuletillas">opcional</span></summary>
+      <div class="stage__body">
+        <label class="switch">
+          <input type="checkbox" id="muletillasToggle">
+          <span class="switch__track"><span class="switch__thumb"></span></span>
+          <span class="switch__label">Activar módulo de revisión editorial</span>
+        </label>
+        <p class="stage__note">
+          Este módulo no detecta IA con certeza. Es una revisión editorial de estilo:
+          busca patrones que delatan un texto poco natural, no "prueba" autoría.
+        </p>
+        <div class="checkbox-grid" id="muletillasList"></div>
+      </div>
+    </details>
+
+
+    <!-- FASE 6 — Skills reutilizables -->
+    <details class="stage">
+      <summary class="stage__head"><span class="stage__num">06</span> Skills reutilizables <span class="stage__hint" id="hintSkill">opcional</span></summary>
+      <div class="stage__body">
+        <p class="stage__desc">Biblioteca de skills reutilizables. Haz clic en una tarjeta para incluirla en el prompt, o usa el icono ⭳ para exportarla como archivo .md independiente.</p>
+        <div class="grid-select grid-select--skills" id="skillGrid" data-field="skills"></div>
+      </div>
+    </details>
+
+    <!-- FASE 7 — Variables del proyecto -->
+    <details class="stage" open>
+      <summary class="stage__head"><span class="stage__num">07</span> Variables del proyecto</summary>
+      <div class="stage__body">
+        <div class="field-grid">
+          <label class="field">
+            <span>Nombre del proyecto</span>
+            <input type="text" id="varProject" placeholder="p. ej. Portal de Descargas Corporativas">
+          </label>
+          <label class="field">
+            <span>Tipo de proyecto</span>
+            <input type="text" id="varType" placeholder="p. ej. PWA / novela / script / web app">
+          </label>
+          <label class="field field--full">
+            <span>Objetivo</span>
+            <textarea id="varGoal" rows="2" placeholder="¿Qué debe conseguir este trabajo?"></textarea>
+          </label>
+          <label class="field">
+            <span>Público</span>
+            <input type="text" id="varAudience" placeholder="p. ej. lectores KDP, equipo IT, inversores">
+          </label>
+          <label class="field">
+            <span>Nivel de exigencia</span>
+            <select id="varStrictness">
+              <option value="estándar">Estándar</option>
+              <option value="alto">Alto</option>
+              <option value="auditoría brutal" selected>Auditoría brutal</option>
+              <option value="publicación / producción">Publicación / producción</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Formato de salida</span>
+            <select id="varFormat">
+              <option value="informe estructurado">Informe estructurado</option>
+              <option value="lista priorizada">Lista priorizada</option>
+              <option value="código con comentarios">Código con comentarios</option>
+              <option value="texto corregido">Texto corregido</option>
+              <option value="tabla comparativa">Tabla comparativa</option>
+            </select>
+          </label>
+          <label class="field field--full">
+            <span>Restricciones</span>
+            <textarea id="varConstraints" rows="2" placeholder="p. ej. sin dependencias externas, sin backend, compatible GitHub Pages"></textarea>
+          </label>
+          <label class="field field--full">
+            <span>Variables inteligentes</span>
+            <textarea id="varExtraVars" rows="3" placeholder="Una por línea: {{lenguaje}} = JavaScript&#10;{{framework}} = Vanilla JS&#10;{{entorno}} = GitHub Pages"></textarea>
+            <small>Opcional. Se insertan en el prompt como contexto reutilizable para Claude, ChatGPT, Gemini, Cursor o Copilot.</small>
+          </label>
+        </div>
+      </div>
+    </details>
+
+    <!-- FASE 8 — Modos de salida -->
+    <details class="stage">
+      <summary class="stage__head"><span class="stage__num">08</span> Modos de salida</summary>
+      <div class="stage__body">
+        <label class="switch">
+          <input type="checkbox" id="modeNoMarkdown">
+          <span class="switch__track"><span class="switch__thumb"></span></span>
+          <span class="switch__label">Modo Claude sin Markdown (texto plano, sin # ni **)</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="modePhases" checked>
+          <span class="switch__track"><span class="switch__thumb"></span></span>
+          <span class="switch__label">Modo fases (estructura FASE 0…N)</span>
+        </label>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ======= RIGHT: OUTPUT PANEL ======= -->
+  <section class="panel panel--output" id="panelOutput" role="tabpanel" aria-labelledby="tabOutput" hidden>
+    <div class="verifier" id="verifier" aria-live="polite">
+      <p class="verifier__empty">El verificador se activa en cuanto empieces a configurar el forge.</p>
+    </div>
+
+    <div class="console">
+      <div class="console__bar">
+        <span class="console__dots"><i></i><i></i><i></i></span>
+        <span class="console__path">promptforge404 / salida.prompt</span>
+        <span class="console__count" id="charCount">0 caracteres</span>
+      </div>
+      <pre class="console__body" id="output" tabindex="0" aria-live="polite">// Configura el forge a la izquierda para generar tu prompt.
+// El resultado aparecerá aquí en tiempo real.</pre>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn--primary" id="btnCopy" type="button">Copiar prompt</button>
+      <button class="btn" id="btnTxt" type="button">Descargar .txt</button>
+      <button class="btn" id="btnMd" type="button">Descargar .md</button>
+      <button class="btn" id="btnJson" type="button">Descargar .json</button>
+      <button class="btn" id="btnPack" type="button">Exportar pack</button>
+      <button class="btn" id="btnSave" type="button">Guardar en historial</button>
+      <button class="btn btn--danger" id="btnClear" type="button">Limpiar todo</button>
+    </div>
+    <p class="actions__status" id="actionStatus" role="status" aria-live="polite"></p>
+  </section>
+
+</main>
+
+<!-- ============ HISTORY DRAWER ============ -->
+<div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+<aside class="drawer" id="historyDrawer" role="dialog" aria-modal="true" aria-label="Historial de prompts" hidden>
+  <div class="drawer__head">
+    <h2>Historial</h2>
+    <button class="btn btn--icon" id="closeHistoryBtn" type="button" aria-label="Cerrar historial">✕</button>
+  </div>
+  <p class="drawer__hint">Guardado en este navegador (localStorage). No sale de tu equipo.</p>
+
+  <div class="drawer__pack-actions">
+    <button class="btn" id="btnExportHistory" type="button">Exportar historial (.json)</button>
+    <button class="btn" id="btnImportPack" type="button">Importar pack (.json)</button>
+    <button class="btn" id="btnExportLibrary" type="button">Exportar biblioteca v4.3</button>
+    <input type="file" id="importPackInput" accept="application/json,.json" hidden>
+  </div>
+
+  <ul class="history-list" id="historyList">
+    <!-- rendered by JS -->
+  </ul>
+</aside>
+
+<footer class="footer">
+  <p>PromptForge 404 v4.3 · funciona 100% offline · ningún dato sale de tu navegador</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
